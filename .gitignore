@@ -9,3 +9,5 @@ tsconfig.tsbuildinfo
 .vercel
 .DS_Store
 Thumbs.db
+.video-pipeline/
+video/

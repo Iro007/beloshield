@@ -43,5 +43,10 @@ function demoWebhook(): Plugin {
 
 export default defineConfig({
   base: './',
+  server: {
+    watch: {
+      ignored: ['**/.video-pipeline/**', '**/video/**'],
+    },
+  },
   plugins: [react(), tailwindcss(), demoWebhook()],
 })

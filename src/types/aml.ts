@@ -150,3 +150,76 @@ export interface WebhookPayload {
   request: Record<string, unknown>;
   response: Record<string, unknown>;
 }
+
+export type AnalyticsFilter = 'all' | 'clean' | 'risk';
+
+export interface RiskBandBucket {
+  id: string;
+  label: string;
+  rangeLabel: string;
+  min: number;
+  max: number;
+  count: number;
+  volumeUsdc: number;
+  color: string;
+  txIds: string[];
+}
+
+export interface CorridorStat {
+  corridor: string;
+  fromCountry: CountryCode;
+  toCountry: CountryCode;
+  count: number;
+  volumeUsdc: number;
+  avgScore: number;
+  cleanCount: number;
+  riskCount: number;
+  feeSavingsUsdc: number;
+}
+
+export interface RuleStat {
+  code: string;
+  label: string;
+  count: number;
+  avgPoints: number;
+  isTrust: boolean;
+}
+
+export interface TierStat {
+  tier: VerifiedTier;
+  label: string;
+  accountCount: number;
+  txCount: number;
+  volumeUsdc: number;
+  zeroFrictionRatePct: number;
+  avgScore: number;
+}
+
+export interface NetworkAnalytics {
+  totalTxCount: number;
+  totalVolumeUsdc: number;
+  settledVolumeUsdc: number;
+  heldVolumeUsdc: number;
+  protectedVolumeUsdc: number;
+  totalFeeSavingsUsdc: number;
+  adaptiveApprovalRatePct: number;
+  traditionalApprovalRatePct: number;
+  adaptiveZeroFrictionCount: number;
+  traditionalZeroFrictionCount: number;
+  traditionalFalsePositives: number;
+  approvalLiftPts: number;
+  p50LatencyMs: number;
+  p95LatencyMs: number;
+  avgLatencyMs: number;
+  decisionBreakdown: {
+    zeroFriction: number;
+    cancelledScam: number;
+    humanWarning: number;
+    progressiveVerify: number;
+  };
+  riskBands: RiskBandBucket[];
+  corridors: CorridorStat[];
+  riskRules: RuleStat[];
+  trustRules: RuleStat[];
+  tierStats: TierStat[];
+}

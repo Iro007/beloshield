@@ -53,6 +53,11 @@ Mover dinero entre países de Latinoamérica (remesas, cobros freelance, cuentas
 - **Pestaña `Integración API`:** muestra el contrato y ofrece un cURL copiable para **`POST /v1/pre-tx/evaluate`** (Request y Response JSON) (`ux_action`, `risk_score`, `latency_ms`, `autonomous_fund_action: false`).
 - **Reporte ROS / SAR visual:** genera un documento oficial estructurado UIF/GAFI listo para revisión, copia o descarga.
 
+### 3. Estadísticas de Red & Rendimiento AML
+- **KPIs y ahorro acumulado en vivo:** volumen evaluado (`USDC`), ahorro estimado frente a banca tradicional (`0.4%` vs `6.8%`), dinero protegido por control humano y latencia SLA (`p50`, `p95` y promedio).
+- **Gráficos SVG interactivos locales:** histograma por banda de riesgo (clic para inspeccionar operaciones y saltar a Radar), anillo de decisiones y comparativa `beloShield Adaptativo vs Reglas Tradicionales`.
+- **Ranking de corredores LATAM, señales AML vs confianza e inclusión por tipo de cuenta** (`Identidad verificada`, `Sin banco · Modo Simple` y `Cuentas nuevas`).
+
 ---
 
 ## Cómo ejecutar localmente y despliegue

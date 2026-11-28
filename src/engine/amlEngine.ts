@@ -1,14 +1,21 @@
 import type {
   AccountProfile,
   AmlRuleHit,
+  CorridorStat,
   KpiMetrics,
+  NetworkAnalytics,
+  RiskBandBucket,
   RiskDecision,
   RiskEvaluation,
+  RuleStat,
+  TierStat,
   TraditionalComparison,
   Transaction,
   TransactionInput,
+  VerifiedTier,
   WebhookPayload,
 } from '../types/aml';
+import { FEE_COMPARISON } from '../data/mockNetwork';
 
 const SCAM_KEYWORDS = [
   'tasa especial',
@@ -597,5 +604,295 @@ export function compareTraditionalPolicy(
     traditionalZeroFriction: adaptiveApproved.length - blockedCleanTxs.length,
     traditionalFalsePositives: blockedCleanTxs.length,
     blockedCleanTxs,
+  };
+}
+
+function latencyPercentile(sorted: number[], ratio: number): number {
+  if (sorted.length === 0) return 0;
+  const idx = Math.min(sorted.length - 1, Math.floor(ratio * (sorted.length - 1)));
+  return sorted[idx];
+}
+
+const TIER_META: Record<VerifiedTier, string> = {
+  verified: 'Identidad verificada',
+  unbanked_basic: 'Sin banco · Modo Simple',
+  new_unverified: 'Cuentas nuevas sin historial',
+};
+
+export function computeNetworkAnalytics(
+  transactions: Transaction[],
+  accounts: AccountProfile[],
+): NetworkAnalytics {
+  const accountMap = new Map(accounts.map((a) => [a.id, a]));
+  const totalTxCount = transactions.length;
+  const feeSpread =
+    FEE_COMPARISON.traditionalBankFeePct - FEE_COMPARISON.beloShieldFeePct;
+
+  let totalVolumeUsdc = 0;
+  let settledVolumeUsdc = 0;
+  let heldVolumeUsdc = 0;
+  let protectedVolumeUsdc = 0;
+  let totalFeeSavingsUsdc = 0;
+
+  let zeroFriction = 0;
+  let cancelledScam = 0;
+  let humanWarning = 0;
+  let progressiveVerify = 0;
+
+  const latencies: number[] = [];
+
+  const riskBands: RiskBandBucket[] = [
+    {
+      id: 'band-0-19',
+      label: 'Confianza',
+      rangeLabel: '0–19',
+      min: 0,
+      max: 19,
+      count: 0,
+      volumeUsdc: 0,
+      color: '#00C484',
+      txIds: [],
+    },
+    {
+      id: 'band-20-34',
+      label: 'Normal',
+      rangeLabel: '20–34',
+      min: 20,
+      max: 34,
+      count: 0,
+      volumeUsdc: 0,
+      color: '#34D399',
+      txIds: [],
+    },
+    {
+      id: 'band-35-54',
+      label: 'Preventivo',
+      rangeLabel: '35–54',
+      min: 35,
+      max: 54,
+      count: 0,
+      volumeUsdc: 0,
+      color: '#F59E0B',
+      txIds: [],
+    },
+    {
+      id: 'band-55-71',
+      label: 'Elevado',
+      rangeLabel: '55–71',
+      min: 55,
+      max: 71,
+      count: 0,
+      volumeUsdc: 0,
+      color: '#F97316',
+      txIds: [],
+    },
+    {
+      id: 'band-72-100',
+      label: 'Crítico AML',
+      rangeLabel: '72–100',
+      min: 72,
+      max: 100,
+      count: 0,
+      volumeUsdc: 0,
+      color: '#E11D48',
+      txIds: [],
+    },
+  ];
+
+  const corridorAcc = new Map<
+    string,
+    {
+      fromCountry: Transaction['fromCountry'];
+      toCountry: Transaction['toCountry'];
+      count: number;
+      volumeUsdc: number;
+      scoreSum: number;
+      cleanCount: number;
+      riskCount: number;
+      feeSavingsUsdc: number;
+    }
+  >();
+
+  const ruleAcc = new Map<
+    string,
+    { label: string; count: number; totalPoints: number; isTrust: boolean }
+  >();
+
+  const tierAcc = new Map<
+    VerifiedTier,
+    { txCount: number; volumeUsdc: number; zeroFrictionCount: number; scoreSum: number }
+  >([
+    ['verified', { txCount: 0, volumeUsdc: 0, zeroFrictionCount: 0, scoreSum: 0 }],
+    ['unbanked_basic', { txCount: 0, volumeUsdc: 0, zeroFrictionCount: 0, scoreSum: 0 }],
+    ['new_unverified', { txCount: 0, volumeUsdc: 0, zeroFrictionCount: 0, scoreSum: 0 }],
+  ]);
+
+  for (const tx of transactions) {
+    const score = tx.evaluation.score;
+    const isCancelled = tx.verificationStatus === 'cancelled_by_user';
+    const isCleanApproved =
+      !isCancelled && tx.evaluation.decision === 'APPROVE_ZERO_FRICTION';
+
+    totalVolumeUsdc += tx.amountUsdc;
+    if (isCancelled) {
+      protectedVolumeUsdc += tx.amountUsdc;
+      cancelledScam += 1;
+    } else {
+      if (tx.settled) settledVolumeUsdc += tx.amountUsdc;
+      else heldVolumeUsdc += tx.amountUsdc;
+
+      if (tx.evaluation.decision === 'APPROVE_ZERO_FRICTION') zeroFriction += 1;
+      else if (tx.evaluation.decision === 'WARN_HUMAN_CHECK') humanWarning += 1;
+      else progressiveVerify += 1;
+    }
+
+    const txSavings =
+      isCleanApproved && tx.fromCountry !== tx.toCountry
+        ? tx.amountUsdc * feeSpread
+        : 0;
+    totalFeeSavingsUsdc += txSavings;
+
+    latencies.push(tx.evaluation.latencyMs);
+
+    const band = riskBands.find((b) => score >= b.min && score <= b.max);
+    if (band) {
+      band.count += 1;
+      band.volumeUsdc = +(band.volumeUsdc + tx.amountUsdc).toFixed(2);
+      band.txIds.push(tx.id);
+    }
+
+    const corridorKey = `${tx.fromCountry} → ${tx.toCountry}`;
+    const cEntry = corridorAcc.get(corridorKey) ?? {
+      fromCountry: tx.fromCountry,
+      toCountry: tx.toCountry,
+      count: 0,
+      volumeUsdc: 0,
+      scoreSum: 0,
+      cleanCount: 0,
+      riskCount: 0,
+      feeSavingsUsdc: 0,
+    };
+    cEntry.count += 1;
+    cEntry.volumeUsdc += tx.amountUsdc;
+    cEntry.scoreSum += score;
+    if (score >= 35) cEntry.riskCount += 1;
+    else cEntry.cleanCount += 1;
+    cEntry.feeSavingsUsdc += txSavings;
+    corridorAcc.set(corridorKey, cEntry);
+
+    for (const rule of tx.evaluation.triggeredRules) {
+      const existingRule = ruleAcc.get(rule.code) ?? {
+        label: rule.label,
+        count: 0,
+        totalPoints: 0,
+        isTrust: rule.points < 0,
+      };
+      existingRule.count += 1;
+      existingRule.totalPoints += rule.points;
+      ruleAcc.set(rule.code, existingRule);
+    }
+
+    const recipientTier =
+      accountMap.get(tx.recipientId)?.verifiedTier ??
+      accountMap.get(tx.senderId)?.verifiedTier ??
+      'new_unverified';
+    const tEntry = tierAcc.get(recipientTier)!;
+    tEntry.txCount += 1;
+    tEntry.volumeUsdc += tx.amountUsdc;
+    tEntry.scoreSum += score;
+    if (isCleanApproved) tEntry.zeroFrictionCount += 1;
+  }
+
+  latencies.sort((a, b) => a - b);
+  const avgLatencyMs =
+    totalTxCount > 0
+      ? Math.round(latencies.reduce((s, n) => s + n, 0) / totalTxCount)
+      : 0;
+
+  const comparison = compareTraditionalPolicy(transactions, accounts);
+  const adaptiveApprovalRatePct =
+    totalTxCount > 0
+      ? Math.round((comparison.adaptiveZeroFriction / totalTxCount) * 100)
+      : 0;
+  const traditionalApprovalRatePct =
+    totalTxCount > 0
+      ? Math.round((comparison.traditionalZeroFriction / totalTxCount) * 100)
+      : 0;
+
+  const corridors: CorridorStat[] = Array.from(corridorAcc.entries())
+    .map(([corridor, d]) => ({
+      corridor,
+      fromCountry: d.fromCountry,
+      toCountry: d.toCountry,
+      count: d.count,
+      volumeUsdc: +d.volumeUsdc.toFixed(2),
+      avgScore: d.count > 0 ? Math.round(d.scoreSum / d.count) : 0,
+      cleanCount: d.cleanCount,
+      riskCount: d.riskCount,
+      feeSavingsUsdc: +d.feeSavingsUsdc.toFixed(2),
+    }))
+    .sort((a, b) => b.volumeUsdc - a.volumeUsdc || b.count - a.count);
+
+  const allRules: RuleStat[] = Array.from(ruleAcc.entries()).map(([code, r]) => ({
+    code,
+    label: r.label,
+    count: r.count,
+    avgPoints: r.count > 0 ? Math.round(r.totalPoints / r.count) : 0,
+    isTrust: r.isTrust,
+  }));
+
+  const riskRules = allRules
+    .filter((r) => !r.isTrust)
+    .sort((a, b) => b.count - a.count || b.avgPoints - a.avgPoints)
+    .slice(0, 6);
+  const trustRules = allRules
+    .filter((r) => r.isTrust)
+    .sort((a, b) => b.count - a.count || a.avgPoints - b.avgPoints)
+    .slice(0, 4);
+
+  const tierStats: TierStat[] = (
+    ['verified', 'unbanked_basic', 'new_unverified'] as VerifiedTier[]
+  ).map((tier) => {
+    const accountCount = accounts.filter((a) => a.verifiedTier === tier).length;
+    const d = tierAcc.get(tier)!;
+    return {
+      tier,
+      label: TIER_META[tier],
+      accountCount,
+      txCount: d.txCount,
+      volumeUsdc: +d.volumeUsdc.toFixed(2),
+      zeroFrictionRatePct:
+        d.txCount > 0 ? Math.round((d.zeroFrictionCount / d.txCount) * 100) : 0,
+      avgScore: d.txCount > 0 ? Math.round(d.scoreSum / d.txCount) : 0,
+    };
+  });
+
+  return {
+    totalTxCount,
+    totalVolumeUsdc: +totalVolumeUsdc.toFixed(2),
+    settledVolumeUsdc: +settledVolumeUsdc.toFixed(2),
+    heldVolumeUsdc: +heldVolumeUsdc.toFixed(2),
+    protectedVolumeUsdc: +protectedVolumeUsdc.toFixed(2),
+    totalFeeSavingsUsdc: +totalFeeSavingsUsdc.toFixed(2),
+    adaptiveApprovalRatePct,
+    traditionalApprovalRatePct,
+    adaptiveZeroFrictionCount: comparison.adaptiveZeroFriction,
+    traditionalZeroFrictionCount: comparison.traditionalZeroFriction,
+    traditionalFalsePositives: comparison.traditionalFalsePositives,
+    approvalLiftPts: adaptiveApprovalRatePct - traditionalApprovalRatePct,
+    p50LatencyMs: latencyPercentile(latencies, 0.5),
+    p95LatencyMs: latencyPercentile(latencies, 0.95),
+    avgLatencyMs,
+    decisionBreakdown: {
+      zeroFriction,
+      cancelledScam,
+      humanWarning,
+      progressiveVerify,
+    },
+    riskBands,
+    corridors,
+    riskRules,
+    trustRules,
+    tierStats,
   };
 }

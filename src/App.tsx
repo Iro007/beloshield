@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Brain, HelpCircle, RotateCcw, Smartphone, X } from 'lucide-react';
+import { BarChart3, Brain, HelpCircle, RotateCcw, Smartphone, X } from 'lucide-react';
 import type {
   AccountProfile,
   AnalystStatus,
@@ -19,6 +19,7 @@ import {
   UserTransferView,
   type WalletCommitPayload,
 } from './components/UserTransferView';
+import { AnalyticsView } from './components/AnalyticsView';
 import { ComplianceRadarView } from './components/ComplianceRadarView';
 import { RosReportModal } from './components/RosReportModal';
 
@@ -28,7 +29,7 @@ export function App() {
     buildInitialTransactions(),
   );
   const [activeSenderId, setActiveSenderId] = useState('acc-valeria');
-  const [activeView, setActiveView] = useState<'user' | 'compliance'>('user');
+  const [activeView, setActiveView] = useState<'user' | 'analytics' | 'compliance'>('user');
   const [radarTab, setRadarTab] = useState<'brain' | 'alerts' | 'webhook'>('brain');
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
@@ -75,9 +76,9 @@ export function App() {
     };
   }, [isHelpOpen]);
 
-  // Live LATAM cross-border traffic simulator in Radar (preserves seed bridges)
+  // Live LATAM cross-border traffic simulator in Radar & Estadísticas (preserves seed bridges)
   useEffect(() => {
-    if (!isLiveTrafficOn || activeView !== 'compliance') return;
+    if (!isLiveTrafficOn || activeView === 'user') return;
 
     const pushLiveTick = () => {
       const currAccounts = accountsRef.current;
@@ -296,15 +297,15 @@ export function App() {
         >
           <BeloBrandMark variant="light" />
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <div className="flex rounded-full bg-[#F5F5F5] p-1">
+          <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:gap-2">
+            <div className="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-2xl bg-[#F5F5F5] p-1 sm:flex-nowrap sm:gap-0 sm:rounded-full">
               <button
                 type="button"
                 onClick={() => {
                   setIsLiveTrafficOn(false);
                   setActiveView('user');
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition sm:px-4 ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition sm:px-3.5 ${
                   activeView === 'user'
                     ? 'bg-black text-white'
                     : 'text-[#545454] hover:text-black'
@@ -315,11 +316,23 @@ export function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setActiveView('analytics')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition sm:px-3.5 ${
+                  activeView === 'analytics'
+                    ? 'bg-[#5D18D1] text-white'
+                    : 'text-[#545454] hover:text-black'
+                }`}
+              >
+                <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+                <span>Estadísticas</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setRadarTab('brain');
                   setActiveView('compliance');
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition sm:px-4 ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition sm:px-3.5 ${
                   activeView === 'compliance'
                     ? 'bg-[#5D18D1] text-white'
                     : 'text-[#545454] hover:text-black'
@@ -406,6 +419,19 @@ export function App() {
             onChangeSender={setActiveSenderId}
             onCommitWalletTx={handleCommitWalletTx}
             onInspectInRadar={handleInspectInRadar}
+          />
+        ) : activeView === 'analytics' ? (
+          <AnalyticsView
+            key={resetKey}
+            accounts={accounts}
+            transactions={transactions}
+            isLiveTrafficOn={isLiveTrafficOn}
+            onToggleLiveTraffic={() => setIsLiveTrafficOn((v) => !v)}
+            onInspectTxInRadar={handleInspectInRadar}
+            onOpenWallet={() => {
+              setIsLiveTrafficOn(false);
+              setActiveView('user');
+            }}
           />
         ) : (
           <ComplianceRadarView
