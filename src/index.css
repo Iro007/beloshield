@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  --belo-bg: #fafafa;
+  --belo-surface: #ffffff;
+  --belo-purple: #5d18d1;
+  --belo-violet: #5300da;
+  --belo-electric: #4c00ff;
+  --belo-mint: #00e599;
+  --belo-border: #ececec;
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: 'cv01' 1, 'cv09' 1, 'cv11' 1, 'cv05' 1, 'ss03' 1;
+    background-color: var(--belo-bg);
+    color: #000000;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.belo-gradient-dark {
+  background: radial-gradient(110% 90% at 85% 10%, rgba(93, 24, 209, 0.35) 0%, rgba(6, 0, 30, 0) 60%),
+    linear-gradient(180deg, #06001e 0%, #190352 52%, #5300da 100%);
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
