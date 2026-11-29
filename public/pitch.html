@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <title>beloShield · Video Pitch 1080p (Hackathon 30X · Reto Belo)</title>
+    <style>
+      :root {
+        --bg: #fafafa;
+        --surface: #ffffff;
+        --border: #ececec;
+        --purple: #5d18d1;
+        --violet: #5300da;
+        --mint: #00e599;
+        --ink: #0b0b10;
+        --muted: #545454;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-feature-settings: 'cv01' 1, 'cv09' 1, 'cv11' 1, 'cv05' 1, 'ss03' 1;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      .belo-dark {
+        background:
+          radial-gradient(110% 90% at 85% 10%, rgba(93, 24, 209, 0.38) 0%, rgba(6, 0, 30, 0) 60%),
+          linear-gradient(180deg, #06001e 0%, #190352 52%, #5300da 100%);
+      }
+      .wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+      }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 10px 18px;
+        margin-bottom: 22px;
+        box-shadow: 0 2px 16px rgba(0, 0, 0, 0.03);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: inherit;
+      }
+      .wordmark {
+        position: relative;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        color: #111;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        background: var(--purple);
+        color: #fff;
+        padding: 4px 11px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .nav-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 999px;
+        padding: 9px 16px;
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: opacity 0.15s ease, border-color 0.15s ease;
+      }
+      .btn:hover {
+        opacity: 0.9;
+      }
+      .btn-primary {
+        background: var(--purple);
+        color: #fff;
+      }
+      .btn-dark {
+        background: #000;
+        color: #fff;
+      }
+      .btn-outline {
+        background: #fff;
+        color: #222;
+        border-color: #e5e5e5;
+      }
+      .btn-outline:hover {
+        border-color: var(--purple);
+      }
+      .hero {
+        border-radius: 24px;
+        padding: 26px 26px 22px;
+        color: #fff;
+        margin-bottom: 20px;
+      }
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--mint);
+        padding: 5px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 12px 0 6px;
+        font-size: clamp(24px, 3.6vw, 34px);
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.12;
+      }
+      .lead {
+        margin: 0;
+        color: #d6d3e8;
+        font-size: 14px;
+        line-height: 1.5;
+        max-width: 720px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 18px;
+        box-shadow: 0 4px 24px rgba(10, 14, 30, 0.04);
+      }
+      video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 16px;
+        background: #07011c;
+        outline: none;
+      }
+      .chapters-label {
+        display: block;
+        margin: 16px 0 8px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: #666;
+      }
+      .chapters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chapter-btn {
+        border: 1px solid #e5e5e5;
+        background: #fafafa;
+        color: #222;
+        border-radius: 999px;
+        padding: 7px 12px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .chapter-btn strong {
+        color: var(--purple);
+        font-variant-numeric: tabular-nums;
+        margin-right: 4px;
+      }
+      .chapter-btn:hover,
+      .chapter-btn.active {
+        border-color: var(--purple);
+        background: rgba(93, 24, 209, 0.08);
+      }
+      .cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid #f0f0f0;
+      }
+      .meta-note {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      @media (max-width: 600px) {
+        .topbar {
+          border-radius: 20px;
+        }
+        .hero {
+          padding: 20px 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <a class="brand" href="./">
+          <span class="wordmark">belo<span style="color: #5d18d1">.</span></span>
+          <span class="badge">Shield · Pitch</span>
+        </a>
+        <div class="nav-actions">
+          <a class="btn btn-primary" href="./">Abrir Demo Interactiva</a>
+          <a
+            class="btn btn-outline"
+            href="https://github.com/Iro007/beloshield"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Repositorio GitHub
+          </a>
+        </div>
+      </header>
+
+      <section class="belo-dark hero">
+        <span class="kicker">Hackathon 30X Noviembre · Reto 2: Plata sin fronteras (Belo)</span>
+        <h1>beloShield — Seguridad sin fricción &amp; Segundo Cerebro AML</h1>
+        <p class="lead">
+          Presentación oficial en 1080p (64.6 s): inclusión sin falsos positivos, escudo anti-estafas con control humano,
+          grafo LATAM 14/14, estadísticas en vivo y webhook pre-transacción <code>POST /v1/pre-tx/evaluate</code>.
+        </p>
+      </section>
+
+      <section class="card">
+        <video id="pitch-video" controls playsinline preload="metadata" src="./beloshield-pitch.mp4">
+          <p>
+            Tu navegador no soporta video HTML5. Puedes
+            <a href="https://github.com/Iro007/beloshield/releases/download/v1.0.0/beloshield-pitch.mp4">
+              descargar el MP4 aquí
+            </a>.
+          </p>
+        </video>
+
+        <span class="chapters-label">Saltar a capítulo del pitch</span>
+        <div class="chapters" id="chapters">
+          <button type="button" class="chapter-btn" data-time="4.2"><strong>00:04</strong> Modo Simple</button>
+          <button type="button" class="chapter-btn" data-time="11.8"><strong>00:11</strong> Remesa sin fricción</button>
+          <button type="button" class="chapter-btn" data-time="19.4"><strong>00:19</strong> Escudo anti-estafas</button>
+          <button type="button" class="chapter-btn" data-time="28.0"><strong>00:28</strong> Control humano</button>
+          <button type="button" class="chapter-btn" data-time="35.0"><strong>00:35</strong> Grafo 14/14</button>
+          <button type="button" class="chapter-btn" data-time="43.4"><strong>00:43</strong> Estadísticas</button>
+          <button type="button" class="chapter-btn" data-time="52.0"><strong>00:52</strong> Integración API</button>
+        </div>
+
+        <div class="cta-row">
+          <span class="meta-note">
+            100% datos sintéticos · Sin API keys externas · <code>autonomous_fund_action: false</code>
+          </span>
+          <div class="nav-actions">
+            <a class="btn btn-dark" href="./beloshield-pitch.mp4" download>Descargar MP4 (1080p)</a>
+            <a
+              class="btn btn-outline"
+              href="https://github.com/Iro007/beloshield/releases/download/v1.0.0/beloshield-pitch.mp4"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Espejo GitHub Release
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const video = document.getElementById('pitch-video');
+      const buttons = Array.from(document.querySelectorAll('.chapter-btn'));
+      for (const btn of buttons) {
+        btn.addEventListener('click', () => {
+          const sec = Number(btn.dataset.time || 0);
+          video.currentTime = sec;
+          void video.play();
+          buttons.forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      }
+      video.addEventListener('timeupdate', () => {
+        const t = video.currentTime;
+        let current = null;
+        for (const btn of buttons) {
+          if (t >= Number(btn.dataset.time || 0)) current = btn;
+        }
+        buttons.forEach((b) => b.classList.toggle('active', b === current));
+      });
+    </script>
+  </body>
+</html>

@@ -4,6 +4,7 @@
 > **100% funcional sin API keys externas · Datos 100% sintéticos de simulación**
 >
 > - **Demo interactiva en vivo:** https://iro007.github.io/beloshield/
+> - **Video de presentación (Pitch 1080p):** https://iro007.github.io/beloshield/pitch.html
 > - **Repositorio público:** https://github.com/Iro007/beloshield
 
 ---
